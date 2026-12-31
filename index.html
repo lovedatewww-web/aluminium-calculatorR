@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Алюминий калькулятор</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+font-family:Arial;
+background:#000;
+color:white;
+padding:20px;
+}
+
+
+.box{
+
+max-width:450px;
+margin:auto;
+background:#111;
+padding:20px;
+border-radius:20px;
+box-shadow:0 0 20px #333;
+
+}
+
+
+h1,h2,h3{
+text-align:center;
+}
+
+
+input{
+
+width:100%;
+padding:12px;
+margin:7px 0;
+
+border-radius:10px;
+border:1px solid #555;
+
+background:#222;
+color:white;
+
+font-size:16px;
+
+}
+
+
+button{
+
+width:100%;
+padding:15px;
+
+margin-top:10px;
+
+border:0;
+border-radius:12px;
+
+background:#1976d2;
+color:white;
+
+font-size:18px;
+
+}
+
+
+.result{
+
+background:#092b09;
+padding:15px;
+border-radius:15px;
+margin-top:20px;
+
+line-height:1.8;
+
+}
+
+
+.card{
+
+background:#222;
+padding:15px;
+
+margin:10px 0;
+
+border-radius:15px;
+
+}
+
+
+.delete{
+
+background:#b00020;
+
+}
+
+
+</style>
+
+</head>
+
+
+<body>
+
+
+<div class="box">
+
+
+<h1>♻️ Алюминий</h1>
+
+<h3>TOO_KAZALL.IMPORT</h3>
+
+
+
+<h3>⚙️ Настройки</h3>
+
+
+<input id="slagPrice" placeholder="Цена шлака тг/кг" value="25">
+
+
+<input id="gasPrice" placeholder="Газ тг/м³" value="92">
+
+
+<input id="electricPrice" placeholder="Электричество тг/кВт" value="0">
+
+
+<input id="aluminumPrice" placeholder="Цена алюминия тг/кг" value="0">
+
+
+<input id="transport" placeholder="Перевозка тг" value="0">
+
+
+
+<h3>🔥 Новая плавка</h3>
+
+
+<input id="slagKg" placeholder="Вес шлака кг">
+
+
+<input id="metalKg" placeholder="Получено алюминия кг">
+
+
+<input id="gas" placeholder="Газ м³">
+
+
+<input id="electric" placeholder="Электричество кВт">
+
+
+
+<button onclick="calculate()">
+Рассчитать
+</button>
+
+
+<button onclick="savePlyvka()">
+💾 Сохранить плавку
+</button>
+
+
+
+<div class="result" id="result">
+
+Введите данные
+
+</div>
+
+
+
+<h3>📋 История</h3>
+
+
+<div id="history">
+
+Нет плавок
+
+</div>
+
+
+
+<h3>📊 Статистика</h3>
+
+
+<div class="result" id="stats">
+
+Нет данных
+
+</div>
+
+
+
+<h3>📈 График выхода</h3>
+
+
+<canvas id="chart"></canvas>
+
+
+</div>
+
+
+
+
+<script>
+
+
+let myChart;
+
+
+
+function calculate(){
+
+
+let slag =
+Number(document.getElementById("slagKg").value);
+
+
+let metal =
+Number(document.getElementById("metalKg").value);
+
+
+
+if(!slag || !metal){
+
+alert("Введите вес");
+
+return;
+
+}
+
+
+
+let output =
+(metal/slag)*100;
+
+
+
+let slagCost =
+slag *
+Number(document.getElementById("slagPrice").value);
+
+
+
+let gasCost =
+Number(document.getElementById("gas").value) *
+Number(document.getElementById("gasPrice").value);
+
+
+
+let electricCost =
+Number(document.getElementById("electric").value) *
+Number(document.getElementById("electricPrice").value);
+
+
+
+let totalCost =
+slagCost + gasCost + electricCost +
+Number(document.getElementById("transport").value);
+
+
+
+let income =
+metal *
+Number(document.getElementById("aluminumPrice").value);
+
+
+
+let profit =
+income-totalCost;
+
+
+
+document.getElementById("result").innerHTML=`
+
+📈 Выход:
+<b>${output.toFixed(2)}%</b><br><br>
+
+
+Расходы:
+${totalCost.toLocaleString()} тг<br>
+
+
+Доход:
+${income.toLocaleString()} тг<br><br>
+
+
+💰 Прибыль:
+<b>${profit.toLocaleString()} тг</b>
+
+`;
+
+}
+
+
+
+
+
+function savePlyvka(){
+
+
+let slag =
+Number(document.getElementById("slagKg").value);
+
+
+let metal =
+Number(document.getElementById("metalKg").value);
+
+
+if(!slag || !metal){
+
+alert("Введите данные");
+
+return;
+
+}
+
+
+
+let output =
+(metal/slag)*100;
+
+
+
+let profit =
+(metal *
+Number(document.getElementById("aluminumPrice").value))
+-
+(slag *
+Number(document.getElementById("slagPrice").value));
+
+
+
+let data =
+JSON.parse(localStorage.getItem("plyvki")) || [];
+
+
+
+data.push({
+
+date:new Date().toLocaleDateString(),
+
+slag:slag,
+
+metal:metal,
+
+output:output.toFixed(2),
+
+profit:profit
+
+});
+
+
+
+localStorage.setItem(
+
+"plyvki",
+
+JSON.stringify(data)
+
+);
+
+
+
+showHistory();
+
+showStats();
+
+showChart();
+
+
+
+alert("Плавка сохранена ✅");
+
+
+}
+
+
+
+
+
+function showHistory(){
+
+
+let data =
+JSON.parse(localStorage.getItem("plyvki")) || [];
+
+
+
+let html="";
+
+
+
+data.forEach((item,index)=>{
+
+
+html+=`
+
+<div class="card">
+
+
+📅 ${item.date}<br>
+
+⚖️ Шлак:
+${item.slag} кг<br>
+
+🔩 Алюминий:
+${item.
+  metal} кг<br>
+
+📈 Выход:
+${item.output}%<br>
+
+💰 Прибыль:
+${Number(item.profit).toLocaleString()} тг
+
+
+<br><br>
+
+
+<button class="delete"
+onclick="deletePlyvka(${index})">
+
+🗑 Удалить
+
+</button>
+
+
+</div>
+
+
+`;
+
+
+});
+
+
+
+document.getElementById("history").innerHTML =
+html || "Нет плавок";
+
+
+}
+
+
+
+
+
+function deletePlyvka(index){
+
+
+let data =
+JSON.parse(localStorage.getItem("plyvki"));
+
+
+
+data.splice(index,1);
+
+
+
+localStorage.setItem(
+
+"plyvki",
+
+JSON.stringify(data)
+
+);
+
+
+
+showHistory();
+
+showStats();
+
+showChart();
+
+
+}
+
+
+
+
+
+function showStats(){
+
+
+let data =
+JSON.parse(localStorage.getItem("plyvki")) || [];
+
+
+
+if(data.length==0){
+
+document.getElementById("stats").innerHTML=
+"Нет данных";
+
+return;
+
+}
+
+
+
+let metal=0;
+let slag=0;
+let profit=0;
+
+
+
+data.forEach(i=>{
+
+
+metal+=Number(i.metal);
+
+slag+=Number(i.slag);
+
+profit+=Number(i.profit);
+
+
+});
+
+
+
+document.getElementById("stats").innerHTML=`
+
+📋 Плавок:
+${data.length}<br><br>
+
+
+⚖️ Шлак:
+${slag} кг<br>
+
+
+🔩 Алюминий:
+${metal} кг<br>
+
+
+💰 Прибыль:
+${profit.toLocaleString()} тг
+
+`;
+
+}
+
+
+
+
+
+function showChart(){
+
+
+let data =
+JSON.parse(localStorage.getItem("plyvki")) || [];
+
+
+
+let labels =
+data.map((x,i)=>"№"+(i+1));
+
+
+let values =
+data.map(x=>Number(x.output));
+
+
+
+let ctx =
+document.getElementById("chart");
+
+
+
+if(myChart){
+
+myChart.destroy();
+
+}
+
+
+
+myChart=new Chart(ctx,{
+
+type:"line",
+
+data:{
+
+labels:labels,
+
+datasets:[{
+
+label:"Выход алюминия %",
+
+data:values,
+
+borderWidth:3
+
+}]
+
+}
+
+});
+
+
+}
+
+
+
+
+showHistory();
+
+showStats();
+
+showChart();
+
+
+
+</script>
+
+
+</body>
+
+</html>
